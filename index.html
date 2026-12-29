@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Clinomètre Hauteur</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Clinomètre Hauteur</h1>
+  <span class="version" id="version"></span>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist">
+    <button type="button" id="tabDistance" class="tab active" role="tab">Distance connue</button>
+    <button type="button" id="tabRecul" class="tab" role="tab">En reculant</button>
+    <button type="button" id="tabMontagne" class="tab" role="tab">Montagne</button>
+  </nav>
+
+  <section class="card viseur-card">
+    <div class="viseur" id="viseur">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="viseur-vide" id="viseurVide">
+        <p>La caméra s'affichera ici.</p>
+        <p class="petit">Tenez le téléphone <strong>debout (en portrait)</strong>, comme pour une photo, et visez avec la croix au centre.</p>
+      </div>
+      <div class="croix" aria-hidden="true"><span class="croix-h"></span><span class="croix-v"></span><span class="croix-point"></span></div>
+      <div class="angle-live" id="angleLive">— °</div>
+    </div>
+    <div class="row" id="viserDistance">
+      <button type="button" id="btnHaut" class="capture">Viser le haut<br><span>angle à prendre</span></button>
+      <button type="button" id="btnBas" class="capture" hidden>Viser le bas<br><span>angle à prendre</span></button>
+    </div>
+    <div class="row" id="viserRecul" hidden>
+      <button type="button" id="btnPres" class="capture">Angle de près<br><span>angle à prendre</span></button>
+      <button type="button" id="btnLoin" class="capture">Angle de loin<br><span>angle à prendre</span></button>
+    </div>
+    <div class="row" id="viserMontagne" hidden>
+      <button type="button" id="btnSommet" class="capture">Viser le sommet<br><span>angle à prendre</span></button>
+    </div>
+    <p class="resume" id="resume" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" id="btnActiver" class="primary">Activer caméra et capteurs</button>
+      <button type="button" id="btnCalibrer" disabled>Calibrer à l'horizontale</button>
+    </div>
+    <p class="status" id="status">Appuyez sur « Activer », puis autorisez la caméra et les capteurs si le téléphone le demande.</p>
+    <p class="petit">Calibration : faites une marque sur un mur, <strong>à la même hauteur que le téléphone</strong> (par exemple 1,60 m du sol pour les deux, sur sol plat). Placez-vous à quelques mètres, visez la marque, puis appuyez sur « Calibrer ».</p>
+    <p class="petit"><span id="calibrationInfo"></span> <button type="button" id="btnRaz" class="small" hidden>Effacer la calibration</button></p>
+  </section>
+
+  <section class="card" id="panelDistance">
+    <h2>Distance connue</h2>
+    <label>Distance horizontale jusqu'à l'objet (m)
+      <input type="number" id="distance" inputmode="decimal" step="0.1" min="0" placeholder="ex. 20">
+    </label>
+    <p class="petit">Pas de mètre ? Comptez vos pas : <input type="number" id="pas" inputmode="numeric" step="1" min="0" class="inline" placeholder="pas"> pas de <input type="number" id="longueurPas" inputmode="decimal" step="0.01" min="0" class="inline" value="0.75"> m
+    <button type="button" id="btnPas" class="small">Remplir la distance</button></p>
+    <label>Hauteur du téléphone au-dessus du sol (m)
+      <input type="number" id="hauteurTel1" inputmode="decimal" step="0.01" min="0" value="1.60">
+    </label>
+    <label>Angle du haut (°)
+      <input type="number" id="angleHaut" inputmode="decimal" step="0.1" placeholder="ex. 30">
+    </label>
+    <label class="check"><input type="checkbox" id="utiliserBas"> Viser aussi le bas (si le bas n'est pas au même niveau que moi)</label>
+    <div id="blocBas" hidden>
+      <label>Angle du bas (°)
+        <input type="number" id="angleBas" inputmode="decimal" step="0.1" placeholder="ex. -4,5">
+      </label>
+    </div>
+    <div class="resultat" id="resultatDistance">Remplissez la distance et l'angle du haut.</div>
+  </section>
+
+  <section class="card" id="panelRecul" hidden>
+    <h2>Sans connaître la distance : on recule</h2>
+    <ol class="etapes">
+      <li>Depuis un premier point, visez le haut de l'objet et appuyez sur « Angle de près ».</li>
+      <li>Reculez <strong>en ligne droite</strong>, en vous éloignant de l'objet, d'une longueur que vous mesurez (pas ou mètre).</li>
+      <li>Visez à nouveau le haut et appuyez sur « Angle de loin ».</li>
+    </ol>
+    <label>Recul entre les deux points (m)
+      <input type="number" id="recul" inputmode="decimal" step="0.1" min="0" placeholder="ex. 10">
+    </label>
+    <label>Hauteur du téléphone au-dessus du sol (m)
+      <input type="number" id="hauteurTel2" inputmode="decimal" step="0.01" min="0" value="1.60">
+    </label>
+    <label>Angle de près (°)
+      <input type="number" id="anglePres" inputmode="decimal" step="0.1" placeholder="ex. 45">
+    </label>
+    <label>Angle de loin (°)
+      <input type="number" id="angleLoin" inputmode="decimal" step="0.1" placeholder="ex. 26,6">
+    </label>
+    <div class="resultat" id="resultatRecul">Remplissez le recul et les deux angles.</div>
+  </section>
+
+  <section class="card" id="panelMontagne" hidden>
+    <h2>Montagne ou objet très loin</h2>
+    <p>On ne peut ni approcher ni reculer : il faut la <strong>distance jusqu'au sommet</strong>, relevée sur une carte (mesure à vol d'oiseau, pas par la route), et <strong>votre altitude</strong> de départ.</p>
+    <label>Distance jusqu'au sommet (km)
+      <input type="number" id="distanceKm" inputmode="decimal" step="0.1" min="0" placeholder="ex. 20">
+    </label>
+    <label>Votre altitude de départ (m)
+      <input type="number" id="altitudeDepart" inputmode="decimal" step="1" placeholder="ex. 350">
+    </label>
+    <div class="row">
+      <button type="button" id="btnGps" class="small">Remplir avec l'altitude GPS</button>
+    </div>
+    <p class="petit">L'altitude GPS peut être fausse de quelques dizaines de mètres : une altitude lue sur une carte est plus sûre. Votre position n'est ni gardée ni envoyée.</p>
+    <label>Angle du sommet (°)
+      <input type="number" id="angleSommet" inputmode="decimal" step="0.1" placeholder="ex. 2,5">
+    </label>
+    <div class="resultat" id="resultatMontagne">Remplissez la distance, votre altitude et l'angle du sommet.</div>
+    <p class="petit">Attention : à grande distance, l'angle est petit et la moindre erreur compte double. À 20 km, 0,1° d'erreur vaut déjà environ 35 m d'altitude. Calibrez bien le zéro avant, visez plusieurs fois, et prenez le résultat comme un ordre de grandeur. La courbure de la Terre est prise en compte dans le calcul.</p>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <button type="button" id="btnEnregistrer" class="primary" disabled>Enregistrer cette mesure</button>
+    </div>
+    <h2>Mesures enregistrées</h2>
+    <p class="petit">Elles restent sur cet appareil uniquement.</p>
+    <ul id="historique" class="historique"></ul>
+    <button type="button" id="btnEffacer" class="small danger" hidden>Tout effacer</button>
+  </section>
+
+  <section class="card">
+    <h2>Pour un résultat juste</h2>
+    <ul>
+      <li>Un angle seul ne suffit pas : il faut aussi une distance, ou un recul mesuré. C'est la géométrie, pas une limite du téléphone.</li>
+      <li>Terrain plat, et distance mesurée à l'horizontale jusqu'au pied de l'objet (pour un arbre, jusqu'au tronc).</li>
+      <li>Visez le point le plus haut avec le centre de la croix, téléphone debout. Après l'appui, ne bougez plus pendant une seconde : l'appli fait la moyenne.</li>
+      <li>Le meilleur angle est autour de 30° à 45°. Trop près (angle raide) ou trop loin (angle faible), la moindre erreur d'angle fausse beaucoup la hauteur.</li>
+      <li>Refaites la mesure deux ou trois fois : si les résultats se tiennent à quelques dizaines de centimètres, c'est bon.</li>
+      <li><strong>Arbre</strong> : mesurez la distance jusqu'au tronc, mais si la cime penche vers vous ou s'éloigne, le résultat sera faussé d'autant.</li>
+      <li><strong>Poteau</strong> : le cas le plus simple, il est bien vertical.</li>
+      <li><strong>Bâtiment</strong> : pour le faîte du toit, la distance à prendre est celle jusqu'à la verticale du faîte, pas jusqu'au mur de façade, sinon on sous-estime.</li>
+      <li><strong>Montagne</strong> : utilisez l'onglet « Montagne », avec la distance relevée sur une carte.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
